@@ -148,14 +148,50 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px}
     const list = L.patterns.filter(p => p.p <= lim);
     return list.length ? list : L.patterns;
   }
+  // 레벨별 질문 전체 = 직접 쓴 질문 + (질문 틀 × 주제) 조합
+  const poolCache = {};
+  function questionPool(L){
+    if (poolCache[L.id]) return poolCache[L.id];
+    const pool = L.questions.slice();
+    (L.frames || []).forEach(fr => (L.slots || []).forEach(s => {
+      const key = s.a || s.n;
+      if (fr.not && fr.not.includes(key)) return;
+      const fill = (t) => t.replace(/\{a\}/g, s.a || "").replace(/\{ing\}/g, s.ing || "").replace(/\{n\}/g, s.n || "").replace(/\{k\}/g, s.k || "");
+      pool.push({ en: fill(fr.en), ko: fill(fr.ko) });
+    }));
+    return (poolCache[L.id] = pool);
+  }
+  // 섞은 순서대로 하나씩 꺼내기: 전부 한 번씩 나올 때까지 같은 게 다시 안 나옴 (기기에 진행 상황 저장)
+  function deckNext(key, n, take){
+    take = take || 1;
+    let st = null;
+    try { st = JSON.parse(store.get("vita-deck-" + key) || "null"); } catch(e) {}
+    if (!st || st.n !== n || !Array.isArray(st.order)) st = { n, order: [], i: 0 };
+    const out = [];
+    while (out.length < Math.min(take, n)) {
+      if (st.i >= st.order.length) {
+        const last = st.order[st.order.length - 1];
+        st.order = pickN([...Array(n).keys()], n);
+        if (n > 1 && st.order[0] === last) st.order.push(st.order.shift());
+        st.i = 0;
+      }
+      const idx = st.order[st.i++];
+      if (!out.includes(idx)) out.push(idx);
+    }
+    store.set("vita-deck-" + key, JSON.stringify(st));
+    return out;
+  }
   function newQuestion(){
-    const L = level(); let i;
-    do { i = Math.floor(Math.random() * L.questions.length); } while (L.questions.length > 1 && i === lastQ);
-    lastQ = i; return L.questions[i];
+    const L = level(), pool = questionPool(L);
+    return pool[deckNext("q-" + L.id, pool.length)[0]];
   }
   function newExtras(){
-    const L = level();
-    return { pats: pickN(availablePatterns(), L.patternPick), exps: pickN(L.expressions, L.exprPick) };
+    const L = level(), pats = availablePatterns();
+    const lim = $("partMax").value;
+    return {
+      pats: deckNext("p-" + L.id + "-" + lim, pats.length, L.patternPick).map(i => pats[i]),
+      exps: deckNext("e-" + L.id, L.expressions.length, L.exprPick).map(i => L.expressions[i])
+    };
   }
   function drawAll(){ current = Object.assign({ q: newQuestion(), enShown: false }, newExtras()); renderCard(); TTS.say(current.q.en, 0.95, $("play")); }
 

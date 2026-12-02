@@ -340,3 +340,91 @@ window.VITA_DATA = {
     }
   ]
 };
+
+// ───────────────────────────────────────────────
+// 조합형 질문: 질문 틀(frames) × 주제(slots)
+//  - Beginner·Novice: 활동 a(영어 동사구) / ing(-ing형) / k(한국어 어간, 뒤에 '는 거'·'기'·'고'가 붙음)
+//  - Intermediate·Premium: 주제 n(영어 명사구) / k(한국어 명사)
+// ───────────────────────────────────────────────
+(function(){
+  const L = (id) => window.VITA_DATA.levels.find(l => l.id === id);
+  const acts = [
+    { a: "cook", ing: "cooking", k: "요리하" },
+    { a: "go shopping", ing: "going shopping", k: "쇼핑하" },
+    { a: "watch movies", ing: "watching movies", k: "영화 보" },
+    { a: "drink coffee", ing: "drinking coffee", k: "커피 마시" },
+    { a: "play games", ing: "playing games", k: "게임하" },
+    { a: "take a walk", ing: "taking a walk", k: "산책하" },
+    { a: "listen to music", ing: "listening to music", k: "음악 듣" },
+    { a: "eat out", ing: "eating out", k: "외식하" },
+    { a: "read books", ing: "reading books", k: "책 읽" },
+    { a: "exercise", ing: "exercising", k: "운동하" },
+    { a: "travel", ing: "traveling", k: "여행하" },
+    { a: "take pictures", ing: "taking pictures", k: "사진 찍" },
+    { a: "watch YouTube", ing: "watching YouTube", k: "유튜브 보" },
+    { a: "sing", ing: "singing", k: "노래하" },
+    { a: "ride a bike", ing: "riding a bike", k: "자전거 타" },
+    { a: "study English", ing: "studying English", k: "영어 공부하" }
+  ];
+  L("beginner").slots = acts;
+  L("beginner").frames = [
+    { en: "Do you like to {a}?", ko: "{k}는 거 좋아해?" },
+    { en: "How often do you {a}?", ko: "얼마나 자주 {k}는 편이야?" },
+    { en: "Who do you usually {a} with?", ko: "보통 누구랑 {k}는 편이야?", not: ["watch YouTube", "read books"] },
+    { en: "Where do you like to {a}?", ko: "어디서 {k}는 거 좋아해?", not: ["cook", "watch YouTube", "sing"] },
+    { en: "Do you want to {a} this weekend?", ko: "이번 주말에 {k}고 싶어?" },
+    { en: "What do you like about {ing}?", ko: "{k}기의 어떤 점이 좋아?" }
+  ];
+  L("novice").slots = acts;
+  L("novice").frames = [
+    { en: "Is it fun to {a} alone?", ko: "혼자 {k}는 거 재밌어?" },
+    { en: "What should I know if I want to {a}?", ko: "{k}고 싶으면 뭘 알아야 해?", not: ["go shopping", "watch movies", "drink coffee", "eat out", "listen to music", "watch YouTube", "take a walk", "play games", "read books"] },
+    { en: "Do you {a} more or less than before? Why?", ko: "예전보다 {k}는 일이 늘었어, 줄었어? 왜?" },
+    { en: "Why do you think people like {ing}?", ko: "사람들이 왜 {k}는 걸 좋아한다고 생각해?" },
+    { en: "Where's the best place to {a} around here?", ko: "이 근처에서 {k}기 제일 좋은 곳이 어디야?", not: ["travel", "watch YouTube", "study English", "go shopping", "cook", "listen to music", "play games"] },
+    { en: "Are you going to {a} this weekend? What's your plan?", ko: "이번 주말에 {k}는 거 할 거야? 계획이 뭐야?" },
+    { en: "Is it hard to {a} when you're busy?", ko: "바쁠 때 {k}기 힘들어?" }
+  ];
+  const topics = [
+    { n: "your job", k: "네 일" },
+    { n: "working from home", k: "재택근무" },
+    { n: "living alone", k: "혼자 사는 것" },
+    { n: "social media", k: "SNS" },
+    { n: "traveling abroad", k: "해외여행" },
+    { n: "your hometown", k: "네 고향" },
+    { n: "Korean food", k: "한국 음식" },
+    { n: "learning English", k: "영어 공부" },
+    { n: "saving money", k: "돈 모으기" },
+    { n: "your weekend routine", k: "네 주말 루틴" },
+    { n: "exercising regularly", k: "꾸준한 운동" },
+    { n: "online shopping", k: "온라인 쇼핑" },
+    { n: "your daily commute", k: "매일 출퇴근" },
+    { n: "making friends as an adult", k: "어른이 되어 친구 사귀기" },
+    { n: "coffee culture in Korea", k: "한국의 카페 문화" },
+    { n: "public transportation", k: "대중교통" },
+    { n: "spending holidays with family", k: "가족과 명절 보내기" },
+    { n: "smartphone use", k: "스마트폰 사용" },
+    { n: "your neighborhood", k: "너희 동네" },
+    { n: "eating out", k: "외식" }
+  ];
+  L("intermediate").slots = topics;
+  L("intermediate").frames = [
+    { en: "What do you think about {n}?", ko: "{k}에 대해 어떻게 생각해?" },
+    { en: "What's the best part of {n}?", ko: "{k}의 제일 좋은 점이 뭐야?" },
+    { en: "What's the hardest part of {n}?", ko: "{k}에서 제일 힘든 부분이 뭐야?", not: ["Korean food", "your neighborhood", "coffee culture in Korea", "your hometown", "eating out"] },
+    { en: "Have you ever had a funny experience with {n}?", ko: "{k} 관련해서 재밌었던 경험 있어?", not: ["your hometown", "coffee culture in Korea", "smartphone use", "saving money", "your weekend routine"] },
+    { en: "When it comes to {n}, what's most important to you?", ko: "{k}에 관해서라면, 너한테 제일 중요한 게 뭐야?", not: ["your hometown", "coffee culture in Korea"] },
+    { en: "Do you think {n} is better now than five years ago?", ko: "{k}, 5년 전보다 지금이 더 나은 것 같아?", not: ["making friends as an adult", "exercising regularly", "saving money", "learning English"] },
+    { en: "How do you feel about {n} these days?", ko: "요즘 {k}에 대해 어떻게 느껴?" }
+  ];
+  L("premium").slots = topics;
+  L("premium").frames = [
+    { en: "If you could change one thing about {n}, what would it be?", ko: "{k}에 대해 딱 하나 바꿀 수 있다면 뭘 바꿀래?" },
+    { en: "What's something people often misunderstand about {n}?", ko: "사람들이 {k}에 대해 자주 오해하는 게 뭐야?", not: ["your weekend routine", "your daily commute", "eating out", "your neighborhood"] },
+    { en: "What advice would you give someone about {n}?", ko: "{k}에 대해 누군가에게 조언한다면 뭐라고 할래?" },
+    { en: "Tell me about a memorable moment related to {n}.", ko: "{k} 하면 떠오르는 기억에 남는 순간을 얘기해 줘." },
+    { en: "Looking back, what do you wish you had known about {n}?", ko: "돌이켜 보면, {k}에 대해 미리 알았으면 좋았을 게 뭐야?" },
+    { en: "How has your view on {n} changed over the years?", ko: "{k}에 대한 네 생각은 몇 년 사이에 어떻게 바뀌었어?" },
+    { en: "Do you think {n} will be different ten years from now? How?", ko: "{k}, 10년 뒤엔 어떻게 달라질 것 같아?" }
+  ];
+})();
