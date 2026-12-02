@@ -1,0 +1,16 @@
+{
+  "name": "VITA 발화량 랜덤 질문",
+  "short_name": "VITA 질문",
+  "description": "VITA English 레벨별 랜덤 발화량 질문",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FDF5EA",
+  "theme_color": "#F9DE9C",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

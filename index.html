@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VITA 발화량 질문</title>
+<meta name="description" content="VITA English 레벨별 랜덤 발화량 질문">
+<meta name="theme-color" content="#F9DE9C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VITA 질문">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+@font-face{font-family:"Cormorant";font-weight:500;font-style:normal;font-display:swap;src:url("https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.0.13/files/cormorant-garamond-latin-500-normal.woff2") format("woff2");}
+:root{
+  --bg:#FDF5EA; --card:#FFFFFF; --ink:#1E1E1E; --sub:#6B6B6B; --line:#E9DFD2;
+  --coral:#D9776B; --coral-soft:#F8E3DF; --yellow:#F9DE9C; --charcoal:#3A3A3A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+header{text-align:center;margin:6px 0 18px}
+.mark{font-family:"Cormorant",serif;font-weight:500;font-size:34px;letter-spacing:9px;padding-left:9px;color:var(--charcoal);line-height:1}
+.divider{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px auto 6px;width:180px}
+.divider i{flex:1;height:1px;background:var(--coral)}
+.divider b{width:5px;height:5px;border-radius:50%;background:var(--coral)}
+.subtitle{font-size:13px;letter-spacing:2px;color:var(--sub)}
+
+.label{font-size:13px;font-weight:600;color:var(--sub);margin:0 0 8px 2px}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.levels button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 4px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;line-height:1.2}
+.levels button small{display:block;font-size:11px;font-weight:500;color:var(--sub);margin-top:2px}
+.levels button[aria-pressed="true"]{background:var(--charcoal);border-color:var(--charcoal);color:#fff}
+.levels button[aria-pressed="true"] small{color:#ddd}
+.range{display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:14px;color:var(--sub)}
+.range select{font:inherit;font-size:14px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+
+.draw{width:100%;border:0;border-radius:14px;background:var(--coral);color:#fff;font:inherit;font-size:17px;font-weight:700;padding:16px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.draw:active{transform:translateY(1px)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px;margin-top:16px}
+.empty{color:var(--sub);text-align:center;font-size:15px;padding:28px 10px;line-height:1.6}
+.qtag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:1px;color:var(--coral);background:var(--coral-soft);border-radius:999px;padding:4px 10px;margin-bottom:10px}
+.q{font-size:21px;font-weight:700;line-height:1.45;margin:0 0 16px;word-break:keep-all}
+.block{margin-top:14px}
+.block h3{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:15px;font-weight:600;border-radius:10px;padding:7px 11px;line-height:1.3}
+.chip.pat{background:#FFF6DC;border:1px solid #F3D98F}
+.chip.exp{background:#F4F1EC;border:1px solid var(--line)}
+.time{margin-top:16px;font-size:14px;color:var(--charcoal);background:var(--bg);border-radius:10px;padding:10px 12px}
+
+.toggle{width:100%;margin-top:16px;border:1px dashed var(--coral);background:transparent;color:var(--coral);border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.ko{margin-top:10px;background:#FBFAF7;border-radius:12px;padding:14px;font-size:14px;line-height:1.7}
+.ko[hidden]{display:none}
+.ko .kq{font-size:16px;font-weight:700;margin-bottom:8px}
+.ko dl{margin:0}
+.ko dt{font-weight:700;margin-top:6px}
+.ko dd{margin:0 0 0 2px;color:var(--sub)}
+.ko .sec{font-size:12px;font-weight:700;color:var(--coral);margin-top:10px}
+
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.tools button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 6px;font:inherit;font-size:13px;font-weight:600;color:var(--charcoal);cursor:pointer}
+.tools .copy{grid-column:1 / -1}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--charcoal);color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px}
+@media (max-width:360px){ .q{font-size:19px} .levels button{font-size:13px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark">VITA</div>
+    <div class="divider"><i></i><b></b><i></i></div>
+    <div class="subtitle">발화량 랜덤 질문</div>
+  </header>
+
+  <div class="label">레벨 선택</div>
+  <div class="levels" id="levels" role="group" aria-label="레벨"></div>
+
+  <div class="range">
+    <span>배운 PART</span>
+    <select id="partMax" aria-label="배운 PART 범위"></select>
+    <span>까지에서 패턴 뽑기</span>
+  </div>
+
+  <button class="draw" id="draw">🎲 질문 뽑기</button>
+
+  <section class="card" id="card" aria-live="polite">
+    <div class="empty">레벨을 고르고 <b>질문 뽑기</b>를 눌러 주세요.<br>질문과 함께 꼭 써 볼 패턴·표현이 나와요.</div>
+  </section>
+
+  <footer>© 2026 YOUNGBEOM · VITA English</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+  const D = window.VITA_DATA;
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+  };
+  let levelId = store.get("vita-level") || "novice";
+  if (!D.levels.some(l => l.id === levelId)) levelId = D.levels[0].id;
+  let current = null;   // { q, pats, exps }
+  let lastQ = -1;
+
+  const level = () => D.levels.find(l => l.id === levelId);
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+  function pickN(arr, n){ const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, Math.min(n, a.length)); }
+
+  function renderLevels(){
+    $("levels").innerHTML = D.levels.map(l =>
+      `<button type="button" data-id="${l.id}" aria-pressed="${l.id === levelId}">${esc(l.name)}<small>${esc(l.vol || "PREMIUM")}</small></button>`).join("");
+    $("levels").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      levelId = b.dataset.id; store.set("vita-level", levelId); current = null; lastQ = -1;
+      renderLevels(); renderRange(); renderCard();
+    }));
+  }
+  function renderRange(){
+    const L = level(); const max = Math.max(...L.patterns.map(p => p.p));
+    const saved = parseInt(store.get("vita-part-" + L.id), 10);
+    const sel = $("partMax");
+    sel.innerHTML = L.patterns.map(p => `<option value="${p.p}">PART ${p.p}</option>`).join("");
+    sel.value = String(saved && L.patterns.some(p => p.p === saved) ? saved : max);
+  }
+  $("partMax").addEventListener("change", (e) => { store.set("vita-part-" + levelId, e.target.value); });
+
+  function availablePatterns(){
+    const L = level(); const lim = parseInt($("partMax").value, 10) || 999;
+    const list = L.patterns.filter(p => p.p <= lim);
+    return list.length ? list : L.patterns;
+  }
+  function newQuestion(){
+    const L = level(); let i;
+    do { i = Math.floor(Math.random() * L.questions.length); } while (L.questions.length > 1 && i === lastQ);
+    lastQ = i; return L.questions[i];
+  }
+  function newExtras(){
+    const L = level();
+    return { pats: pickN(availablePatterns(), L.patternPick), exps: pickN(L.expressions, L.exprPick) };
+  }
+  function drawAll(){ current = Object.assign({ q: newQuestion() }, newExtras()); renderCard(); }
+
+  function renderCard(){
+    const card = $("card");
+    if (!current) { card.innerHTML = `<div class="empty"><b>${esc(level().name)}</b> 레벨이에요.<br><b>질문 뽑기</b>를 눌러 주세요.</div>`; return; }
+    const L = level();
+    const patWord = current.pats.length >= 3 ? "셋 중 하나 이상" : "둘 중 하나 이상";
+    card.innerHTML = `
+      <span class="qtag">발화량 Q</span>
+      <p class="q" lang="en">${esc(current.q.en)}</p>
+      <div class="block"><h3>필수 사용 패턴 (${patWord})</h3>
+        <div class="chips">${current.pats.map(p => `<span class="chip pat" lang="en">${esc(p.en)}</span>`).join("")}</div></div>
+      <div class="block"><h3>이 표현도 써 보세요</h3>
+        <div class="chips">${current.exps.map(e => `<span class="chip exp" lang="en">${esc(e.en)}</span>`).join("")}</div></div>
+      <div class="time">⏱ <b>${esc(L.time)}</b> 말하기 · 녹음은 최대 3번!</div>
+      <button class="toggle" id="toggleKo" aria-expanded="false" aria-controls="ko">🔒 한글 해설 보기</button>
+      <div class="ko" id="ko" hidden></div>
+      <div class="tools">
+        <button type="button" id="reQ">질문만 바꾸기</button>
+        <button type="button" id="reX">패턴·표현만 바꾸기</button>
+        <button type="button" class="copy" id="copy">📋 과제 문구 복사</button>
+      </div>`;
+    $("toggleKo").addEventListener("click", toggleKo);
+    $("reQ").addEventListener("click", () => { current.q = newQuestion(); renderCard(); });
+    $("reX").addEventListener("click", () => { Object.assign(current, newExtras()); renderCard(); });
+    $("copy").addEventListener("click", copyText);
+  }
+  function toggleKo(){
+    const ko = $("ko"), btn = $("toggleKo");
+    if (ko.hidden) {
+      ko.innerHTML = `
+        <div class="kq">${esc(current.q.ko)}</div>
+        <div class="sec">패턴</div>
+        <dl>${current.pats.map(p => `<dt lang="en">${esc(p.en)}</dt><dd>PART ${p.p} · ${esc(p.ko)}</dd>`).join("")}</dl>
+        <div class="sec">표현</div>
+        <dl>${current.exps.map(e => `<dt lang="en">${esc(e.en)}</dt><dd>${esc(e.ko)}</dd>`).join("")}</dl>`;
+      ko.hidden = false; btn.textContent = "🔓 한글 해설 숨기기"; btn.setAttribute("aria-expanded", "true");
+    } else {
+      ko.hidden = true; ko.innerHTML = ""; btn.textContent = "🔒 한글 해설 보기"; btn.setAttribute("aria-expanded", "false");
+    }
+  }
+  function copyText(){
+    const L = level();
+    const pats = current.pats.map(p => p.en).join(", ");
+    const exps = current.exps.map(e => `${e.en} ${e.ko}`).join(", ");
+    const word = current.pats.length >= 3 ? "셋 중 하나" : "둘 중 하나";
+    const text = `발화량 Q : ${current.q.en} (${exps}) 필수 사용 (${pats} ${word} 이상 사용) ${L.time} 녹음은 최대 3번!`;
+    const done = () => toast("복사했어요. 노션에 붙여 넣으세요!");
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done)); }
+    else fallbackCopy(text, done);
+  }
+  function fallbackCopy(text, done){
+    const t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch(e) { toast("복사가 안 됐어요. 길게 눌러 복사해 주세요."); } t.remove();
+  }
+  let tt; function toast(msg){ const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 1800); }
+
+  $("draw").addEventListener("click", drawAll);
+  renderLevels(); renderRange(); renderCard();
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
