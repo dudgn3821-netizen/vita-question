@@ -54,6 +54,15 @@ header{text-align:center;margin:6px 0 18px}
 .chip.exp{background:#F4F1EC;border:1px solid var(--line)}
 .time{margin-top:16px;font-size:14px;color:var(--charcoal);background:var(--bg);border-radius:10px;padding:10px 12px}
 
+.listen{display:flex;gap:6px;margin:2px 0 12px}
+.listen button{flex:1;border:0;border-radius:12px;padding:12px 6px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;background:var(--charcoal);color:#fff}
+.listen button.slow{flex:0 0 auto;padding:12px 14px;background:#F1ECE4;color:var(--charcoal)}
+.listen button.playing{background:var(--coral)}
+.qhidden{border:1px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--sub);font-size:14px;margin:0 0 6px;background:#FBFAF7}
+.reveal{width:100%;margin-top:0;border:1px solid var(--charcoal);background:transparent;color:var(--charcoal);border-radius:12px;padding:11px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.chip[data-say]{cursor:pointer}
+.chip[data-say]::after{content:" 🔈";font-size:12px;opacity:.55}
+.step{font-size:12px;font-weight:700;color:var(--coral);margin:14px 0 6px}
 .toggle{width:100%;margin-top:16px;border:1px dashed var(--coral);background:transparent;color:var(--coral);border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .ko{margin-top:10px;background:#FBFAF7;border-radius:12px;padding:14px;font-size:14px;line-height:1.7}
 .ko[hidden]{display:none}
@@ -148,22 +157,66 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px}
     const L = level();
     return { pats: pickN(availablePatterns(), L.patternPick), exps: pickN(L.expressions, L.exprPick) };
   }
-  function drawAll(){ current = Object.assign({ q: newQuestion() }, newExtras()); renderCard(); }
+  function drawAll(){ current = Object.assign({ q: newQuestion(), enShown: false }, newExtras()); renderCard(); TTS.say(current.q.en, 0.95, $("play")); }
+
+  // 영어 읽어 주기 (기기에 들어 있는 음성 사용, 무료)
+  // 패턴 표기(~, /, + 동사 등)를 소리 내기 좋은 말로 바꿈
+  function sayable(s){
+    // 문법 기호만 있는 패턴(be + ~ing, p.p, 한글 설명 등)은 읽지 않음
+    if (/[가-힣]|\+|p\.p|-ed|~ing|~\s+[A-Za-z]/.test(String(s))) return "";
+    const t = String(s).replace(/\(.*?\)/g, "").replace(/\s*\/\s*/g, ", ").replace(/[~…]/g, " ").replace(/\+/g, " ")
+      .replace(/[가-힣·]+/g, " ").replace(/\s+([,.?!])/g, "$1").replace(/(,\s*)+/g, ", ").replace(/\s+/g, " ").replace(/^[,\s]+|[,\s]+$/g, "").trim();
+    return /[A-Za-z]{2,}/.test(t) ? t : "";
+  }
+  const TTS = {
+    ok: "speechSynthesis" in window && "SpeechSynthesisUtterance" in window,
+    voice: null,
+    pick(){
+      const vs = speechSynthesis.getVoices().filter(v => /^en(-|_)/i.test(v.lang));
+      const pref = ["Samantha", "Google US English", "Microsoft Aria", "Microsoft Jenny", "Microsoft Zira", "Alex"];
+      this.voice = pref.map(n => vs.find(v => v.name.includes(n))).find(Boolean)
+        || vs.find(v => /en-US/i.test(v.lang)) || vs[0] || null;
+    },
+    say(text, rate, btn){
+      if (!this.ok || !text) return;
+      if (!this.voice) this.pick();
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = (this.voice && this.voice.lang) || "en-US";
+      if (this.voice) u.voice = this.voice;
+      u.rate = rate || 0.95;
+      if (btn) { btn.classList.add("playing"); u.onend = u.onerror = () => btn.classList.remove("playing"); }
+      speechSynthesis.speak(u);
+    }
+  };
+  if (TTS.ok) { TTS.pick(); speechSynthesis.onvoiceschanged = () => TTS.pick(); }
 
   function renderCard(){
     const card = $("card");
     if (!current) { card.innerHTML = `<div class="empty"><b>${esc(level().name)}</b> 레벨이에요.<br><b>질문 뽑기</b>를 눌러 주세요.</div>`; return; }
     const L = level();
     const patWord = current.pats.length >= 3 ? "셋 중 하나 이상" : "둘 중 하나 이상";
+    const canSpeak = TTS.ok;
+    const showEn = !canSpeak || current.enShown;
     card.innerHTML = `
       <span class="qtag">발화량 Q</span>
-      <p class="q" lang="en">${esc(current.q.en)}</p>
+      ${canSpeak ? `
+      <div class="step">① 먼저 들어 보세요</div>
+      <div class="listen">
+        <button type="button" id="play">🔊 질문 듣기</button>
+        <button type="button" class="slow" id="playSlow">🐢 천천히</button>
+      </div>
+      <div class="step">② 안 들리면 영어로 보기</div>` : ""}
+      ${showEn
+        ? `<p class="q" lang="en">${esc(current.q.en)}</p>`
+        : `<div class="qhidden">영어 질문은 가려져 있어요</div><button type="button" class="reveal" id="showEn">👀 영어 질문 보기</button>`}
       <div class="block"><h3>필수 사용 패턴 (${patWord})</h3>
-        <div class="chips">${current.pats.map(p => `<span class="chip pat" lang="en">${esc(p.en)}</span>`).join("")}</div></div>
+        <div class="chips">${current.pats.map(p => `<span class="chip pat" lang="en"${canSpeak && sayable(p.en) ? ` data-say="${esc(sayable(p.en))}" role="button" tabindex="0"` : ""}>${esc(p.en)}</span>`).join("")}</div></div>
       <div class="block"><h3>이 표현도 써 보세요</h3>
-        <div class="chips">${current.exps.map(e => `<span class="chip exp" lang="en">${esc(e.en)}</span>`).join("")}</div></div>
+        <div class="chips">${current.exps.map(e => `<span class="chip exp" lang="en"${canSpeak && sayable(e.en) ? ` data-say="${esc(sayable(e.en))}" role="button" tabindex="0"` : ""}>${esc(e.en)}</span>`).join("")}</div></div>
       <div class="time">⏱ <b>${esc(L.time)}</b> 말하기 · 녹음은 최대 3번!</div>
-      <button class="toggle" id="toggleKo" aria-expanded="false" aria-controls="ko">🔒 한글 해설 보기</button>
+      ${canSpeak ? `<div class="step">③ 그래도 모르겠으면 한글로 보기</div>` : ""}
+      <button class="toggle" id="toggleKo" aria-expanded="false" aria-controls="ko"${canSpeak ? ` style="margin-top:0"` : ""}>🔒 한글 해설 보기</button>
       <div class="ko" id="ko" hidden></div>
       <div class="tools">
         <button type="button" id="reQ">질문만 바꾸기</button>
@@ -171,7 +224,17 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px}
         <button type="button" class="copy" id="copy">📋 과제 문구 복사</button>
       </div>`;
     $("toggleKo").addEventListener("click", toggleKo);
-    $("reQ").addEventListener("click", () => { current.q = newQuestion(); renderCard(); });
+    if (canSpeak) {
+      $("play").addEventListener("click", () => TTS.say(current.q.en, 0.95, $("play")));
+      $("playSlow").addEventListener("click", () => TTS.say(current.q.en, 0.7, $("playSlow")));
+      card.querySelectorAll("[data-say]").forEach(el => {
+        const go = () => TTS.say(el.dataset.say, 0.9);
+        el.addEventListener("click", go);
+        el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+      });
+    }
+    if ($("showEn")) $("showEn").addEventListener("click", () => { current.enShown = true; renderCard(); });
+    $("reQ").addEventListener("click", () => { current.q = newQuestion(); current.enShown = false; renderCard(); TTS.say(current.q.en, 0.95, $("play")); });
     $("reX").addEventListener("click", () => { Object.assign(current, newExtras()); renderCard(); });
     $("copy").addEventListener("click", copyText);
   }
