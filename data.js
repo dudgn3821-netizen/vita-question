@@ -1,5 +1,5 @@
 // VITA 랜덤 질문 데이터
-// patterns: 각 레벨 교재의 PART (p = PART 번호, en = 학생에게 보이는 패턴, ko = 한글 해설)
+// patterns: 각 레벨 교재의 PART (p = PART 번호, en = 학생에게 보이는 패턴, ko = 한글 해설, ask: true = 질문을 만드는 패턴이라 '필수 사용 패턴'에서 제외)
 // expressions: PART로 나뉘지 않은 표현 (en = 표현, ko = 뜻)
 // questions: en = 질문, ko = 한글 해설
 window.VITA_DATA = {
@@ -8,7 +8,7 @@ window.VITA_DATA = {
       id: "beginner", name: "Beginner", vol: "VOL.1", time: "20~30초", patternPick: 2, exprPick: 2,
       patterns: [
         { p: 1, en: "I / He·She + 동사(s)", ko: "기본 주어와 3인칭 (He likes ~)" },
-        { p: 2, en: "don't · Do you ~? · be동사", ko: "부정문, 의문문, Be동사 (I'm not ~ / Are you ~?)" },
+        { p: 2, en: "don't ~ / be동사 (am·is·are)", ko: "부정문과 Be동사 (I don't ~ / I'm not ~ / It's ~)" },
         { p: 3, en: "want to ~ / Let's ~", ko: "~하고 싶다 / ~하자 (권유)" },
         { p: 4, en: "과거형 (-ed / did)", ko: "~했다 (과거 시제)" },
         { p: 5, en: "be + ~ing", ko: "~하는 중이다 (현재진행)" },
@@ -78,16 +78,16 @@ window.VITA_DATA = {
         { p: 2, en: "be going to ~", ko: "~할 거다 (계획, 60~70%)" },
         { p: 3, en: "might ~", ko: "~할지도 몰라" },
         { p: 4, en: "was / were + ~ing", ko: "~하는 중이었다 (과거진행)" },
-        { p: 5, en: "Do / Does / Did ~?", ko: "초급 질문 만들기" },
-        { p: 6, en: "What / Where / When ~?", ko: "의문사 질문" },
+        { p: 5, en: "Do / Does / Did ~?", ko: "초급 질문 만들기", ask: true },
+        { p: 6, en: "What / Where / When ~?", ko: "의문사 질문", ask: true },
         { p: 7, en: "It's 형용사 to 동사", ko: "~하는 것은 ~하다" },
         { p: 8, en: "should ~", ko: "~해야 한다 / ~할까?" },
         { p: 9, en: "have to ~", ko: "~해야 한다 / ~할 필요 없어" },
         { p: 10, en: "If ~, I will ~", ko: "만약 ~하면 (가능한 상황)" },
-        { p: 11, en: "How long does it take ~?", ko: "~하는 데 얼마나 걸려?" },
-        { p: 12, en: "How often / How much ~?", ko: "How + 형용사·부사 표현" },
+        { p: 11, en: "How long does it take ~?", ko: "~하는 데 얼마나 걸려?", ask: true },
+        { p: 12, en: "How often / How much ~?", ko: "How + 형용사·부사 표현", ask: true },
         { p: 13, en: "be + 형용사 + 전치사", ko: "-ing / -ed 형용사와 전치사 (interested in, excited about)" },
-        { p: 14, en: "Who / What + 동사 ~?", ko: "의문사가 주어인 질문 (Who called? / What happened?)" },
+        { p: 14, en: "Who / What + 동사 ~?", ko: "의문사가 주어인 질문 (Who called? / What happened?)", ask: true },
         { p: 15, en: "in / on / at 등 전치사", ko: "전치사로 장소·시간 말하기" },
         { p: 16, en: "동사 + ~ing (하면서)", ko: "~하면서 ~하다 (분사)" },
         { p: 17, en: "was gonna ~", ko: "~하려고 했었다 (근데 안 함)" }
@@ -264,7 +264,7 @@ window.VITA_DATA = {
         { p: 16, en: "not only A but also B", ko: "A뿐만 아니라 B도" },
         { p: 17, en: "no wonder / no matter", ko: "어쩐지 ~하더라 / 아무리 ~해도" },
         { p: 18, en: "one / another / the other", ko: "하나는 / 또 하나는 / 나머지는" },
-        { p: 19, en: "So do I / Neither do I / ~, don't you?", ko: "나도 그래 / 나도 안 그래 / ~지, 그치?" },
+        { p: 19, en: "So do I / Neither do I", ko: "나도 그래 / 나도 안 그래" },
         { p: 20, en: "I saw him ~ing", ko: "~가 ~하고 있는 걸 봤어 (한번에 말하기)" },
         { p: 21, en: "was able to vs could", ko: "(실제로) ~해냈어 vs (예전에) ~할 수 있었어" },
         { p: 22, en: "end up ~ing / It turns out ~", ko: "결국 ~하게 됐어 / 알고 보니 ~더라" },

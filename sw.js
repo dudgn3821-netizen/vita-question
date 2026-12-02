@@ -1,6 +1,6 @@
 // 오프라인에서도 열리도록 앱 파일을 저장해 둡니다.
 // 데이터(질문·패턴)를 고치면 아래 버전 숫자를 올려 주세요. 학생 폰에 새 내용이 반영됩니다.
-const CACHE = "vita-question-v3";
+const CACHE = "vita-question-v4";
 const FILES = ["./", "./index.html", "./data.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
