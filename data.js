@@ -125,16 +125,16 @@ window.VITA_DATA = {
         { en: "be into ~", ko: "~에 빠져 있다" }
       ],
       questions: [
-        { en: "Are you planning on doing anything special this weekend?", ko: "이번 주말에 특별한 계획 있어?" },
+        { en: "Do you have any plans this weekend?", ko: "이번 주말에 계획 있어?" },
         { en: "Do you like to grab some beer?", ko: "맥주 한잔하는 거 좋아해?" },
         { en: "How do you get rid of stress?", ko: "스트레스 어떻게 풀어?" },
         { en: "Is there a must-go restaurant around you?", ko: "근처에 꼭 가 봐야 할 맛집 있어?" },
-        { en: "If you get three wishes, what will you wish for?", ko: "소원 세 개를 빌 수 있다면 뭘 빌 거야?" },
-        { en: "Do you like K-dramas? Do you have any recommendations?", ko: "K드라마 좋아해? 추천해 줄 거 있어?" },
+        { en: "If you have one wish, what will it be?", ko: "소원 하나를 빌 수 있으면 뭘 빌 거야?" },
+        { en: "Do you like K-dramas? Which one do you like?", ko: "K드라마 좋아해? 어떤 거 좋아해?" },
         { en: "What time do you go to bed?", ko: "몇 시에 자?" },
-        { en: "What's your favorite time of the day, and what do you usually do then?", ko: "하루 중 제일 좋아하는 시간이 언제고, 그때 보통 뭐 해?" },
-        { en: "Do you have a pet? Would you recommend having one?", ko: "반려동물 키워? 키우는 거 추천해?" },
-        { en: "Do you enjoy drinking? How much can you drink?", ko: "술 마시는 거 좋아해? 주량이 어떻게 돼?" },
+        { en: "What's your favorite time of the day? Why?", ko: "하루 중 제일 좋아하는 시간이 언제야? 왜?" },
+        { en: "Do you have a pet? Do you want one?", ko: "반려동물 키워? 키우고 싶어?" },
+        { en: "Do you like to drink? How much can you drink?", ko: "술 마시는 거 좋아해? 얼마나 마실 수 있어?" },
         { en: "How often do you go to the movies?", ko: "영화관에 얼마나 자주 가?" },
         { en: "What do you think of English?", ko: "영어에 대해 어떻게 생각해?" },
         { en: "Where did you go this summer?", ko: "이번 여름에 어디 갔었어?" },
@@ -142,18 +142,18 @@ window.VITA_DATA = {
         { en: "What did you have for dinner last weekend?", ko: "지난 주말 저녁에 뭐 먹었어?" },
         { en: "Do you like to have a late-night snack?", ko: "야식 먹는 거 좋아해?" },
         { en: "What were you doing at 9 p.m. last night?", ko: "어젯밤 9시에 뭐 하고 있었어?" },
-        { en: "What do you usually do when you can't sleep?", ko: "잠이 안 올 때 보통 뭐 해?" },
+        { en: "What do you do when you can't sleep?", ko: "잠이 안 올 때 뭐 해?" },
         { en: "How long does it take to get to work?", ko: "출근하는 데 얼마나 걸려?" },
         { en: "Is it easy to make friends as an adult?", ko: "어른이 되어서 친구 사귀는 거 쉬워?" },
         { en: "What should I do if I visit your city?", ko: "너희 동네에 가면 뭘 해야 돼?" },
         { en: "What do you have to do this week?", ko: "이번 주에 해야 하는 일이 뭐야?" },
         { en: "What were you gonna do last weekend?", ko: "지난 주말에 뭐 하려고 했었어?" },
         { en: "What are you interested in these days?", ko: "요즘 뭐에 관심 있어?" },
-        { en: "What's the best way to save money?", ko: "돈 모으는 제일 좋은 방법이 뭐야?" },
-        { en: "Do you like to cook at home or eat out?", ko: "집에서 요리하는 게 좋아, 외식이 좋아?" },
-        { en: "What do you do while you commute?", ko: "출퇴근하면서 뭐 해?" },
-        { en: "Who do you talk to when you're stressed out?", ko: "스트레스 받을 때 누구랑 얘기해?" },
-        { en: "What's a good place to visit in Korea?", ko: "한국에서 가 볼 만한 곳이 어디야?" },
+        { en: "How do you save money?", ko: "돈 어떻게 모아?" },
+        { en: "Do you cook at home or eat out?", ko: "집에서 요리해, 아니면 외식해?" },
+        { en: "What do you do on the bus or subway?", ko: "버스나 지하철에서 뭐 해?" },
+        { en: "Who do you talk to when you're stressed?", ko: "스트레스 받을 때 누구랑 얘기해?" },
+        { en: "Where should I go in Korea?", ko: "한국에서 어디 가 보면 좋아?" },
         { en: "How often do you work out?", ko: "운동 얼마나 자주 해?" }
       ]
     },
@@ -378,11 +378,11 @@ window.VITA_DATA = {
   L("novice").slots = acts;
   L("novice").frames = [
     { en: "Is it fun to {a} alone?", ko: "혼자 {k}는 거 재밌어?" },
-    { en: "What should I know if I want to {a}?", ko: "{k}고 싶으면 뭘 알아야 해?", not: ["go shopping", "watch movies", "drink coffee", "eat out", "listen to music", "watch YouTube", "take a walk", "play games", "read books"] },
-    { en: "Do you {a} more or less than before? Why?", ko: "예전보다 {k}는 일이 늘었어, 줄었어? 왜?" },
-    { en: "Why do you think people like {ing}?", ko: "사람들이 왜 {k}는 걸 좋아한다고 생각해?" },
+    { en: "Do you {a} a lot these days?", ko: "요즘 {k}는 거 자주 해?" },
+    { en: "Do you {a} on weekends?", ko: "주말에 {k}는 편이야?" },
+    { en: "Why do you like {ing}?", ko: "{k}는 거 왜 좋아해?" },
     { en: "Where's the best place to {a} around here?", ko: "이 근처에서 {k}기 제일 좋은 곳이 어디야?", not: ["travel", "watch YouTube", "study English", "go shopping", "cook", "listen to music", "play games"] },
-    { en: "Are you going to {a} this weekend? What's your plan?", ko: "이번 주말에 {k}는 거 할 거야? 계획이 뭐야?" },
+    { en: "Are you going to {a} this weekend?", ko: "이번 주말에 {k}는 거 할 거야?" },
     { en: "Is it hard to {a} when you're busy?", ko: "바쁠 때 {k}기 힘들어?" }
   ];
   const topics = [
