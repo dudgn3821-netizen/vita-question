@@ -14,6 +14,10 @@
   // 내가 올린 표현의 수정키 { id: key }
   const mine = () => { try { return JSON.parse(store.get(K.mine) || "{}"); } catch(e){ return {}; } };
   const saveMine = (m) => store.set(K.mine, JSON.stringify(m));
+  // 내가 쓴 댓글의 수정키 { id: key }
+  const rmine = () => { try { return JSON.parse(store.get("vita-share-rmine") || "{}"); } catch(e){ return {}; } };
+  const saveRmine = (m) => store.set("vita-share-rmine", JSON.stringify(m));
+  let replyEditing = null;   // 고치고 있는 댓글 id
 
   let names = [], items = [], filter = "all", editing = null, busy = false, loaded = false, timer = null;
   const panel = $("tabS");
@@ -99,7 +103,15 @@
       <div class="sh-filter" id="shFilter" role="group" aria-label="보기"></div>
       <div class="sh-head"><h2 id="shCount">표현 목록</h2><button type="button" id="shReload">↻ 새로고침</button></div>
       <div id="shList"><div class="sh-note">불러오는 중…</div></div>`;
-    $("shName").addEventListener("change", e => store.set(K.name, e.target.value));
+    $("shName").addEventListener("change", e => { store.set(K.name, e.target.value); renderList(); });
+    $("shList").addEventListener("input", e => {
+      if (e.target.classList.contains("sh-rin")) drafts[e.target.closest(".sh-item").dataset.id] = e.target.value;
+    });
+    $("shList").addEventListener("keydown", e => {
+      if (e.key === "Enter" && e.target.classList.contains("sh-rin") && !e.isComposing) {
+        e.preventDefault(); onReply(e.target.closest(".sh-rform").querySelector("[data-ract=add]"));
+      }
+    });
     $("shSend").addEventListener("click", send);
     $("shCancel").addEventListener("click", () => setEditing(null));
     $("shReload").addEventListener("click", () => loadList());
@@ -119,7 +131,7 @@
   async function loadList(){
     const m = mine();
     try {
-      const d = await api("GET", { action: "list", code: store.get(K.code), mine: Object.values(m).join(",") });
+      const d = await api("GET", { action: "list", code: store.get(K.code), mine: Object.values(m).join(","), rmine: Object.values(rmine()).join(",") });
       items = d.items || [];
       // 시트에서 지워진 내 표현은 목록에서도 정리
       const ids = new Set(items.filter(i => i.mine).map(i => i.id));
@@ -157,15 +169,84 @@
           i.status === "검토 중" ? "AI 검토를 기다리고 있어요. 잠시 뒤 새로고침해 보세요." : esc(i.comment || "")
         }${showFix ? `<div class="fix">${i.fix.expr !== i.expr ? `<div><b>표현</b> ${esc(i.fix.expr)}</div>` : ""}${i.fix.meaning !== i.meaning ? `<div><b>뜻</b> ${esc(i.fix.meaning)}</div>` : ""}${i.fix.example !== i.example ? `<div><b>예문</b> ${esc(i.fix.example)}</div>` : ""}</div>` : ""}</div>` : ""}
         ${canEdit ? `<div class="sh-mine"><button type="button" data-act="edit">✏️ 고치기 (${left}분 남음)</button><button type="button" data-act="del">🗑 지우기</button></div>` : ""}
+        ${renderReplies(i)}
       </article>`;
     }).join("") : `<div class="sh-note">${filter === "all" ? "아직 올라온 표현이 없어요.<br>첫 표현을 올려 보세요!" : "여기에 해당하는 표현이 없어요."}</div>`;
+    // 다시 그리기 전에 쓰던 댓글 글자를 되살림
+    Object.keys(drafts).forEach(id => { const el = $("shList").querySelector(`.sh-item[data-id="${CSS.escape(id)}"] .sh-rin`); if (el) el.value = drafts[id]; });
     clearTimeout(timer);
     if (items.some(i => i.mine && Date.now() < i.editUntil)) timer = setTimeout(renderList, 30000);
+  }
+
+  // ---------- 댓글 예문 ----------
+  const drafts = {};   // 표현 id → 쓰고 있던 댓글
+  function renderReplies(i){
+    if (i.status !== "승인") return "";
+    const me = $("shName") ? $("shName").value : "";
+    const rs = i.replies || [];
+    const list = rs.map(r => {
+      if (r.mine && replyEditing === r.id) {
+        return `<div class="sh-reply editing" data-rid="${esc(r.id)}">
+          <textarea class="sh-redit" maxlength="400">${esc(r.text)}</textarea>
+          <div class="sh-ract"><button type="button" data-ract="save">저장</button><button type="button" data-ract="cancel">취소</button></div>
+        </div>`;
+      }
+      return `<div class="sh-reply" data-rid="${esc(r.id)}">
+        <span class="who">${esc(r.name)}</span> ${esc(r.text)} <button type="button" class="sh-say" data-say="${esc(r.text)}" aria-label="댓글 듣기">🔈</button>
+        ${r.mine ? `<span class="sh-rmine"><button type="button" data-ract="edit">고치기</button><button type="button" data-ract="del">지우기</button></span>` : ""}
+      </div>`;
+    }).join("");
+    let form = "";
+    if (!i.mine && me && me !== i.name) {
+      form = `<div class="sh-rform"><input class="sh-rin" maxlength="400" autocapitalize="sentences" placeholder="이 표현으로 내 예문 쓰기"><button type="button" data-ract="add">등록</button></div>`;
+    } else if (!i.mine && !me) {
+      form = `<div class="sh-rhint">위에서 내 이름을 고르면 이 표현으로 예문을 달 수 있어요</div>`;
+    }
+    if (!list && !form) return "";
+    return `<div class="sh-replies">${rs.length ? `<div class="sh-rtitle">💬 친구들 예문 ${rs.length}</div>` : ""}${list}${form}</div>`;
+  }
+
+  async function onReply(b){
+    const art = b.closest(".sh-item"), it = items.find(x => x.id === art.dataset.id); if (!it || busy) return;
+    const act = b.dataset.ract, row = b.closest(".sh-reply"), rid = row && row.dataset.rid;
+    const code = store.get(K.code), keys = rmine();
+    try {
+      if (act === "add") {
+        const input = art.querySelector(".sh-rin"), text = input.value.trim();
+        if (!text) return toast("예문을 적어 주세요");
+        busy = true; b.disabled = true;
+        const d = await api("POST", { action: "reply", code, itemId: it.id, name: $("shName").value, text });
+        keys[d.reply.id] = d.key; saveRmine(keys);
+        delete drafts[it.id];
+        (it.replies = it.replies || []).push(d.reply);
+        toast("예문을 달았어요");
+      } else if (act === "edit") { replyEditing = rid; }
+      else if (act === "cancel") { replyEditing = null; }
+      else if (act === "save") {
+        const text = row.querySelector(".sh-redit").value.trim();
+        if (!text) return toast("예문을 적어 주세요");
+        busy = true;
+        await api("POST", { action: "replyEdit", code, id: rid, key: keys[rid], text });
+        it.replies.find(r => r.id === rid).text = text.replace(/\s+/g, " ");
+        replyEditing = null; toast("고쳤어요");
+      } else if (act === "del") {
+        if (!confirm("이 예문을 지울까요?")) return;
+        busy = true;
+        await api("POST", { action: "replyDelete", code, id: rid, key: keys[rid] });
+        delete keys[rid]; saveRmine(keys);
+        it.replies = it.replies.filter(r => r.id !== rid);
+        toast("지웠어요");
+      }
+    } catch(err) { toast(err.message); }
+    finally { busy = false; b.disabled = false; }
+    renderList();
   }
 
   function onListClick(e){
     const say = e.target.closest("[data-say]");
     if (say) { speak(say.dataset.say); return; }
+    const rb = e.target.closest("[data-ract]");
+    if (rb) { onReply(rb); return; }
     const b = e.target.closest("[data-act]"); if (!b) return;
     const id = b.closest(".sh-item").dataset.id;
     const it = items.find(x => x.id === id); if (!it) return;
