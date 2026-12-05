@@ -197,13 +197,12 @@
       </div>`;
     }).join("");
     let form = "";
-    if (!i.mine && me && me !== i.name) {
+    if (!i.mine && me !== i.name) {
       form = `<div class="sh-rform"><input class="sh-rin" maxlength="400" autocapitalize="sentences" placeholder="이 표현으로 내 예문 쓰기"><button type="button" data-ract="add">등록</button></div>`;
-    } else if (!i.mine && !me) {
-      form = `<div class="sh-rhint">위에서 내 이름을 고르면 이 표현으로 예문을 달 수 있어요</div>`;
+    } else {
+      form = `<div class="sh-rhint">내가 올린 표현이에요. 친구들이 예문 댓글을 달 수 있어요</div>`;
     }
-    if (!list && !form) return "";
-    return `<div class="sh-replies">${rs.length ? `<div class="sh-rtitle">💬 친구들 예문 ${rs.length}</div>` : ""}${list}${form}</div>`;
+    return `<div class="sh-replies"><div class="sh-rtitle">💬 예문 댓글 ${rs.length}</div>${list}${form}</div>`;
   }
 
   async function onReply(b){
@@ -214,6 +213,7 @@
       if (act === "add") {
         const input = art.querySelector(".sh-rin"), text = input.value.trim();
         if (!text) return toast("예문을 적어 주세요");
+        if (!$("shName").value) { $("shName").focus(); $("shName").scrollIntoView({block:"center"}); return toast("위에서 내 이름을 먼저 골라 주세요"); }
         busy = true; b.disabled = true;
         const d = await api("POST", { action: "reply", code, itemId: it.id, name: $("shName").value, text });
         keys[d.reply.id] = d.key; saveRmine(keys);
