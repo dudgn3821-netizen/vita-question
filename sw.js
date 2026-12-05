@@ -1,6 +1,6 @@
 // 오프라인에서도 열리도록 앱 파일을 저장해 둡니다.
 // 데이터(질문·패턴)를 고치면 아래 버전 숫자를 올려 주세요. 학생 폰에 새 내용이 반영됩니다.
-const CACHE = "vita-question-v6";
+const CACHE = "vita-question-v7";
 const FILES = ["./", "./index.html", "./data.js", "./share.js", "./share-config.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
@@ -14,7 +14,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then((res) => {
+    // 브라우저 임시 저장본(최대 10분)을 건너뛰고 항상 서버에 새 버전이 있는지 확인
+    fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy));
       return res;
