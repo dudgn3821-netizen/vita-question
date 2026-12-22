@@ -23,16 +23,20 @@
   const panel = $("tabS");
 
   // ---------- 탭 전환 ----------
+  // q = 발화량 질문, s = 표현 나눔, t = 1분 말하기 (speak.js)
   function showTab(which){
-    const s = which === "s";
-    $("tabQ").hidden = s; panel.hidden = !s;
-    $("tabBtnQ").setAttribute("aria-selected", String(!s));
-    $("tabBtnS").setAttribute("aria-selected", String(s));
+    ["q", "s", "t"].forEach(k => {
+      const on = k === which;
+      $("tab" + k.toUpperCase()).hidden = !on;
+      $("tabBtn" + k.toUpperCase()).setAttribute("aria-selected", String(on));
+    });
     store.set(K.tab, which);
-    if (s && !loaded) start();
+    if (which === "s" && !loaded) start();
+    if (which === "t" && window.VITA_SPEAK) window.VITA_SPEAK.open();
   }
   $("tabBtnQ").addEventListener("click", () => showTab("q"));
   $("tabBtnS").addEventListener("click", () => showTab("s"));
+  $("tabBtnT").addEventListener("click", () => showTab("t"));
 
   // ---------- 서버 ----------
   async function api(method, params){
@@ -308,5 +312,7 @@
   }
   let tt; function toast(msg){ const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 2600); }
 
-  if (store.get(K.tab) === "s" || location.hash === "#share") showTab("s");
+  if (location.hash === "#share") showTab("s");
+  else if (location.hash === "#speak") showTab("t");
+  else if (store.get(K.tab) === "s" || store.get(K.tab) === "t") showTab(store.get(K.tab));
 })();
