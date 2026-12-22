@@ -1,7 +1,6 @@
 // 🎤 1분 말하기 (시험판): 🎲 발화량 질문 카드 바로 아래에서, 뽑은 질문에 뽑힌 패턴·표현으로 대답합니다.
-// 1) 폰 브라우저의 음성 인식으로 학생 말을 글자로 바꾸고 2) 멈추면 바로
-// 선생님 Apps Script(앱/vita-share-backend/Code.gs, action "speak")가 Claude로 분석합니다.
-// 녹음 파일은 어디에도 저장하거나 보내지 않습니다. 글자만 보냅니다.
+// 선생님 Apps Script에 OpenAI 키가 있으면(init의 stt: true): 녹음 파일을 보내서 서버가 OpenAI gpt-transcribe로 글자로 바꾸고 Claude가 분석.
+// 키가 없으면: 폰 브라우저 음성 인식으로 바꾼 글자만 보냄. 어느 쪽이든 녹음은 저장하지 않습니다.
 (function(){
   const API = ((window.VITA_SHARE || {}).api || "").trim();
   const LIMIT = 60;                                  // 말하기 시간(초)
@@ -18,6 +17,8 @@
 
   let ctx = null, ctxKey = "", names = null;
   let rec = null, recording = false, finalText = "", interim = "", secs = 0, tick = null;
+  let serverStt = false, media = null, stream = null, chunks = [], audioB64 = "", audioMime = "";
+  const canRecord = () => serverStt ? !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) : !!SR;
 
   async function api(method, params){
     let r;
@@ -49,7 +50,7 @@
     if (!code) { renderCode(); return; }
     if (names) { renderRec(); return; }
     box().innerHTML = `<div class="card"><div class="sh-note">불러오는 중…</div></div>`;
-    api("GET", { action: "init", code }).then(d => { names = d.names || []; renderRec(); })
+    api("GET", { action: "init", code }).then(d => { names = d.names || []; serverStt = !!d.stt; renderRec(); })
       .catch(err => {
         if (/수업 코드/.test(err.message)) { store.del(K.code); renderCode(err.message); }
         else { box().innerHTML = `<div class="card"><div class="sh-note">${esc(err.message)}<br><br><button type="button" class="sh-btn ghost" id="spRetry">다시 시도</button></div></div>`; $("spRetry").addEventListener("click", prepare); }
@@ -82,23 +83,54 @@
         <div class="sp-rec" style="margin-top:14px">
           <div class="sp-timer" id="spTimer">1:00</div>
           <button type="button" class="sp-mic" id="spMic" aria-label="녹음 시작">🎤</button>
-          <div class="sp-live" id="spLive">${SR ? `위 질문에 <b>필수 패턴</b>을 넣어서 대답해 보세요.<br>목표 ${esc(ctx.time)} · 틀려도 멈추지 말고 계속!` : "이 브라우저는 음성 인식이 안 돼요.<br>크롬(안드로이드) 또는 사파리로 열거나,<br>아래 버튼을 눌러 키보드의 🎤 음성 입력으로 말해 보세요."}</div>
+          <div class="sp-live" id="spLive">${canRecord() ? `위 질문에 <b>필수 패턴</b>을 넣어서 대답해 보세요.<br>목표 ${esc(ctx.time)} · 틀려도 멈추지 말고 계속!` : "이 브라우저는 음성 인식이 안 돼요.<br>크롬(안드로이드) 또는 사파리로 열거나,<br>아래 버튼을 눌러 키보드의 🎤 음성 입력으로 말해 보세요."}</div>
         </div>
-        ${SR ? "" : `<button type="button" class="sh-btn ghost" id="spManual">키보드 음성 입력으로 하기</button>`}
+        ${canRecord() ? "" : `<button type="button" class="sh-btn ghost" id="spManual">키보드 음성 입력으로 하기</button>`}
         <button type="button" class="sh-btn ghost" id="spClose" style="padding:10px">닫기</button>
       </div>`;
     $("spName").addEventListener("change", e => store.set(K.name, e.target.value));
     $("spMic").addEventListener("click", () => recording ? stopRec() : startRec());
     $("spClose").addEventListener("click", () => { stopSilently(); renderStart(); });
-    if (!SR) $("spManual").addEventListener("click", () => { if (!checkName()) return; finalText = ""; secs = 0; renderReview(); });
+    if (!canRecord()) $("spManual").addEventListener("click", () => { if (!checkName()) return; finalText = ""; secs = 0; renderReview(); });
   }
 
   function checkName(){ if (!$("spName").value) { toast("먼저 이름을 골라 주세요"); return false; } return true; }
   function fmt(s){ const r = Math.max(0, LIMIT - s); return Math.floor(r / 60) + ":" + String(r % 60).padStart(2, "0"); }
 
+  function startTimerUI(){
+    $("spMic").classList.add("live"); $("spMic").textContent = "■"; $("spMic").setAttribute("aria-label", "녹음 멈추기");
+    $("spTimer").classList.add("live"); $("spLive").textContent = serverStt ? "듣고 있어요… 다 말하면 ■ 를 눌러 주세요" : "듣고 있어요…";
+    tick = setInterval(() => { secs++; const t = $("spTimer"); if (t) t.textContent = fmt(secs); if (secs >= LIMIT) stopRec(); }, 1000);
+  }
+
+  // OpenAI 방식: 폰에서 녹음만 하고, 멈추면 파일을 서버로 보냄
+  async function startMedia(){
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch(err) { recording = false; toast("마이크 사용을 허용해 주세요"); return; }
+    const types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+    const type = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+    try { media = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 32000 }, type ? { mimeType: type } : {})); }
+    catch(err) { media = new MediaRecorder(stream); }
+    chunks = [];
+    media.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    media.onstop = () => {
+      const mime = (media && media.mimeType) || type || "audio/webm";
+      const blob = new Blob(chunks, { type: mime });
+      releaseMic(); media = null;
+      if (blob.size < 2000) { toast("말이 거의 안 들렸어요. 다시 해 봐요"); renderRec(); return; }
+      const fr = new FileReader();
+      fr.onload = () => { audioB64 = String(fr.result).split(",")[1] || ""; audioMime = mime; analyze(); };
+      fr.readAsDataURL(blob);
+    };
+    media.start(1000);
+    startTimerUI();
+  }
+  function releaseMic(){ if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+
   function startRec(){
     if (!checkName()) return;
-    finalText = ""; interim = ""; secs = 0; recording = true;
+    finalText = ""; interim = ""; secs = 0; recording = true; audioB64 = ""; audioMime = "";
+    if (serverStt) { startMedia(); return; }
     rec = new SR(); rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
     rec.onresult = (e) => {
       interim = "";
@@ -113,19 +145,20 @@
     };
     rec.onend = () => { if (recording) { try { rec.start(); } catch(err){} } };   // 폰에서 말이 잠깐 끊기면 저절로 멈춰서 다시 켬
     try { rec.start(); } catch(err) { recording = false; toast("음성 인식을 시작하지 못했어요"); return; }
-    $("spMic").classList.add("live"); $("spMic").textContent = "■"; $("spMic").setAttribute("aria-label", "녹음 멈추기");
-    $("spTimer").classList.add("live"); $("spLive").textContent = "듣고 있어요…";
-    tick = setInterval(() => { secs++; const t = $("spTimer"); if (t) t.textContent = fmt(secs); if (secs >= LIMIT) stopRec(); }, 1000);
+    startTimerUI();
   }
 
   function stopSilently(){
     recording = false; clearInterval(tick); tick = null;
     if (rec) { rec.onend = null; rec.onresult = null; try { rec.stop(); } catch(e){} rec = null; }
+    if (media) { media.onstop = null; try { media.stop(); } catch(e){} media = null; }
+    releaseMic();
   }
 
   function stopRec(){
     if (!recording) return;
     recording = false; clearInterval(tick); tick = null;
+    if (media) { box().innerHTML = `<div class="card"><div class="sh-note">🎧 녹음을 보내는 중이에요…</div></div>`; try { media.stop(); } catch(e){} return; }
     if (rec) { rec.onend = null; try { rec.stop(); } catch(e){} }
     setTimeout(() => { if (rec) rec.onresult = null; rec = null; finalText = (finalText + " " + interim).trim(); interim = ""; analyze(finalText); }, 700);   // 마지막 말이 글자로 바뀔 시간
   }
@@ -146,16 +179,18 @@
 
   async function analyze(raw){
     const text = String(raw || "").trim();
-    if (text.split(/\s+/).filter(w => /[a-z]/i.test(w)).length < 5) {
+    if (!audioB64 && text.split(/\s+/).filter(w => /[a-z]/i.test(w)).length < 5) {
       if (SR) { toast("말이 거의 안 들렸어요. 폰에 조금 더 가까이 대고 다시 해 봐요"); renderRec(); } else toast("영어 문장이 너무 짧아요");
       return;
     }
     finalText = text;
-    box().innerHTML = `<div class="card"><div class="sh-note">🤖 AI가 분석하는 중이에요… (10~20초)</div></div>`;
+    box().innerHTML = `<div class="card"><div class="sh-note">🤖 ${audioB64 ? "말한 내용을 글자로 바꾸고 AI가 분석하는 중이에요… (15~30초)" : "AI가 분석하는 중이에요… (10~20초)"}</div></div>`;
     try {
       const d = await api("POST", { action: "speak", code: store.get(K.code), name: store.get(K.name) || "",
-        level: ctx.level, question: ctx.q.en, seconds: secs || LIMIT, transcript: text,
+        level: ctx.level, question: ctx.q.en, seconds: secs || LIMIT,
+        transcript: audioB64 ? "" : text, audio: audioB64 || undefined, mime: audioB64 ? audioMime : undefined,
         patterns: ctx.pats.map(p => p.en), expressions: ctx.exps.map(e => e.en) });
+      if (d.transcript) finalText = d.transcript;
       renderResult(d);
     } catch(err) {
       box().innerHTML = `<div class="card"><div class="sh-note">${esc(err.message)}<br><br><button type="button" class="sh-btn" id="spRetryA">다시 분석하기</button><button type="button" class="sh-btn ghost" id="spAgain2">다시 말하기</button></div></div>`;
