@@ -79,8 +79,8 @@ header{text-align:center;margin:6px 0 18px}
 .toast.show{opacity:1}
 footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px}
 
-.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:0 0 18px;background:#F1ECE4;border-radius:14px;padding:4px}
-.tabs button{border:0;background:transparent;border-radius:11px;padding:10px 4px;font:inherit;font-size:14px;font-weight:700;color:var(--sub);cursor:pointer}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 18px;background:#F1ECE4;border-radius:14px;padding:4px}
+.tabs button{border:0;background:transparent;border-radius:11px;padding:10px 6px;font:inherit;font-size:15px;font-weight:700;color:var(--sub);cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 [hidden]{display:none !important}
 
@@ -126,14 +126,17 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px}
 .sh-rform input{flex:1;min-width:0;font:inherit;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 .sh-rform button{flex:0 0 auto;border:0;border-radius:10px;background:var(--charcoal);color:#fff;font:inherit;font-size:14px;font-weight:700;padding:0 14px;cursor:pointer}
 .sh-rhint{font-size:12px;color:var(--sub);margin-top:6px}
+.sp-start{width:100%;margin-top:16px;border:0;border-radius:16px;background:var(--charcoal,#2f2f2f);color:#fff;font:inherit;font-size:16px;font-weight:700;padding:15px;cursor:pointer}
+.sp-start small{display:block;font-size:12px;font-weight:500;opacity:.75;margin-top:3px}
+.sp-tg{display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.5;margin-top:6px}
+.sp-tg .m{flex:none;font-weight:800}
+.sp-tg .m.y{color:#2e8b57}.sp-tg .m.n{color:#b9a99a}
 .sp-rec{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 2px}
 .sp-timer{font-size:44px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums}
 .sp-timer.live{color:var(--coral)}
 .sp-mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--coral);color:#fff;font-size:38px;cursor:pointer;box-shadow:0 4px 12px rgba(217,119,107,.35)}
 .sp-mic.live{animation:sppulse 1.2s infinite}
 @keyframes sppulse{0%{box-shadow:0 0 0 0 rgba(217,119,107,.5)}70%{box-shadow:0 0 0 16px rgba(217,119,107,0)}100%{box-shadow:0 0 0 0 rgba(217,119,107,0)}}
-.sp-q{background:#FBF6EF;border-radius:12px;padding:12px 14px;font-size:16px;font-weight:700;line-height:1.45}
-.sp-q small{display:block;font-weight:500;color:var(--sub);font-size:13px;margin-top:4px}
 .sp-live{font-size:14px;color:var(--sub);min-height:20px;text-align:center;line-height:1.5}
 .sp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
 .sp-stats div{background:#FBF6EF;border-radius:12px;padding:10px 6px;text-align:center;font-size:12px;color:var(--sub)}
@@ -161,7 +164,6 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px}
   <nav class="tabs" role="tablist" aria-label="메뉴">
     <button type="button" role="tab" id="tabBtnQ" aria-selected="true" aria-controls="tabQ">🎲 발화량 질문</button>
     <button type="button" role="tab" id="tabBtnS" aria-selected="false" aria-controls="tabS">💬 표현 나눔</button>
-    <button type="button" role="tab" id="tabBtnT" aria-selected="false" aria-controls="tabT">🎤 1분 말하기</button>
   </nav>
 
   <div id="tabQ" role="tabpanel" aria-labelledby="tabBtnQ">
@@ -179,12 +181,12 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px}
   <section class="card" id="card" aria-live="polite">
     <div class="empty">레벨을 고르고 <b>질문 뽑기</b>를 눌러 주세요.<br>질문과 함께 꼭 써 볼 패턴·표현이 나와요.</div>
   </section>
+  <div id="spBox"></div>
   </div>
 
   <div id="tabS" role="tabpanel" aria-labelledby="tabBtnS" hidden></div>
-  <div id="tabT" role="tabpanel" aria-labelledby="tabBtnT" hidden></div>
 
-  <footer>© 2026 YOUNGBEOM · VITA English · v12</footer>
+  <footer>© 2026 YOUNGBEOM · VITA English · v13</footer>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -313,7 +315,7 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px}
 
   function renderCard(){
     const card = $("card");
-    if (!current) { card.innerHTML = `<div class="empty"><b>${esc(level().name)}</b> 레벨이에요.<br><b>질문 뽑기</b>를 눌러 주세요.</div>`; return; }
+    if (!current) { card.innerHTML = `<div class="empty"><b>${esc(level().name)}</b> 레벨이에요.<br><b>질문 뽑기</b>를 눌러 주세요.</div>`; if (window.VITA_SPEAK) window.VITA_SPEAK.attach(null); return; }
     const L = level();
     const patWord = current.pats.length >= 3 ? "셋 중 하나 이상" : "둘 중 하나 이상";
     const canSpeak = TTS.ok;
@@ -357,6 +359,7 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px}
     $("reQ").addEventListener("click", () => { current.q = newQuestion(); current.enShown = false; renderCard(); TTS.say(current.q.en, 0.95, $("play")); });
     $("reX").addEventListener("click", () => { Object.assign(current, newExtras()); renderCard(); });
     $("copy").addEventListener("click", copyText);
+    if (window.VITA_SPEAK) window.VITA_SPEAK.attach({ level: L.name, time: L.time, q: current.q, pats: current.pats, exps: current.exps });
   }
   function toggleKo(){
     const ko = $("ko"), btn = $("toggleKo");
