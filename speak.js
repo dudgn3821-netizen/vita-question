@@ -1,6 +1,6 @@
 // 🎤 1분 말하기 (시험판): 🎲 발화량 질문 카드 바로 아래에서, 뽑은 질문에 뽑힌 패턴·표현으로 대답합니다.
-// 1) 폰 브라우저의 음성 인식으로 학생 말을 글자로 바꾸고 2) 학생이 잘못 들린 단어를 고친 뒤
-// 3) 선생님 Apps Script(앱/vita-share-backend/Code.gs, action "speak")가 Claude로 분석합니다.
+// 1) 폰 브라우저의 음성 인식으로 학생 말을 글자로 바꾸고 2) 멈추면 바로
+// 선생님 Apps Script(앱/vita-share-backend/Code.gs, action "speak")가 Claude로 분석합니다.
 // 녹음 파일은 어디에도 저장하거나 보내지 않습니다. 글자만 보냅니다.
 (function(){
   const API = ((window.VITA_SHARE || {}).api || "").trim();
@@ -127,34 +127,41 @@
     if (!recording) return;
     recording = false; clearInterval(tick); tick = null;
     if (rec) { rec.onend = null; try { rec.stop(); } catch(e){} }
-    setTimeout(() => { if (rec) rec.onresult = null; rec = null; finalText = (finalText + " " + interim).trim(); interim = ""; renderReview(); }, 700);   // 마지막 말이 글자로 바뀔 시간
+    setTimeout(() => { if (rec) rec.onresult = null; rec = null; finalText = (finalText + " " + interim).trim(); interim = ""; analyze(finalText); }, 700);   // 마지막 말이 글자로 바뀔 시간
   }
 
-  // ---------- 2. 글자 확인 ----------
+  // ---------- 2. (음성 인식이 안 되는 폰만) 키보드 음성 입력으로 적기 ----------
   function renderReview(){
     box().innerHTML = `
       <div class="card sh-form">
-        <label for="spText">내가 말한 내용${secs ? ` (${secs}초)` : ""}</label>
-        <textarea id="spText" style="min-height:160px" autocapitalize="off" spellcheck="false" placeholder="${SR ? "여기에 말한 내용이 나와요" : "여기를 누르고 키보드의 🎤 버튼으로 영어로 말해 보세요"}">${esc(finalText)}</textarea>
-        <p class="hint">기계가 <b>잘못 알아들은 단어만</b> 고쳐 주세요. 내가 실제로 틀리게 말한 건 그대로 두세요. 그래야 정확하게 분석해요.</p>
+        <label for="spText">내가 말한 내용</label>
+        <textarea id="spText" style="min-height:160px" autocapitalize="off" spellcheck="false" placeholder="여기를 누르고 키보드의 🎤 버튼으로 영어로 말해 보세요"></textarea>
+        <p class="hint">타자로 쓰지 말고 키보드의 🎤 음성 입력으로 말해 주세요.</p>
         <button type="button" class="sh-btn" id="spGo">분석하기</button>
         <button type="button" class="sh-btn ghost" id="spAgain">다시 말하기</button>
       </div>`;
-    $("spGo").addEventListener("click", analyze);
+    $("spGo").addEventListener("click", () => analyze($("spText").value));
     $("spAgain").addEventListener("click", renderRec);
   }
 
-  async function analyze(){
-    const text = $("spText").value.trim();
-    if (text.split(/\s+/).filter(w => /[a-z]/i.test(w)).length < 5) { toast("영어 문장이 너무 짧아요"); return; }
+  async function analyze(raw){
+    const text = String(raw || "").trim();
+    if (text.split(/\s+/).filter(w => /[a-z]/i.test(w)).length < 5) {
+      if (SR) { toast("말이 거의 안 들렸어요. 폰에 조금 더 가까이 대고 다시 해 봐요"); renderRec(); } else toast("영어 문장이 너무 짧아요");
+      return;
+    }
     finalText = text;
-    const btn = $("spGo"); btn.disabled = true; btn.textContent = "AI가 분석하는 중… (10~20초)";
+    box().innerHTML = `<div class="card"><div class="sh-note">🤖 AI가 분석하는 중이에요… (10~20초)</div></div>`;
     try {
       const d = await api("POST", { action: "speak", code: store.get(K.code), name: store.get(K.name) || "",
         level: ctx.level, question: ctx.q.en, seconds: secs || LIMIT, transcript: text,
         patterns: ctx.pats.map(p => p.en), expressions: ctx.exps.map(e => e.en) });
       renderResult(d);
-    } catch(err) { toast(err.message); btn.disabled = false; btn.textContent = "분석하기"; }
+    } catch(err) {
+      box().innerHTML = `<div class="card"><div class="sh-note">${esc(err.message)}<br><br><button type="button" class="sh-btn" id="spRetryA">다시 분석하기</button><button type="button" class="sh-btn ghost" id="spAgain2">다시 말하기</button></div></div>`;
+      $("spRetryA").addEventListener("click", () => analyze(finalText));
+      $("spAgain2").addEventListener("click", renderRec);
+    }
   }
 
   // ---------- 3. 결과 ----------
@@ -178,7 +185,8 @@
           ${r.better_answer ? `<h3>이렇게 말해 보면 더 좋아요</h3><div class="sp-ans" lang="en">${esc(r.better_answer)}</div>` : ""}
           ${r.next_tip ? `<h3>다음에 해 볼 것</h3><p>${esc(r.next_tip)}</p>` : ""}
         </div>
-        <p class="hint" style="font-size:12px;color:var(--sub);margin-top:14px">오늘 남은 분석: ${d.left}번 · AI 분석이라 틀릴 수 있어요. 헷갈리면 수업 때 선생님께 물어보세요.</p>
+        <details style="margin-top:14px;font-size:14px;color:var(--sub)"><summary>AI가 알아들은 내 말 보기</summary><p lang="en" style="margin-top:6px;line-height:1.6">${esc(finalText)}</p></details>
+        <p class="hint" style="font-size:12px;color:var(--sub);margin-top:10px">오늘 남은 분석: ${d.left}번 · AI 분석이라 틀릴 수 있어요. 헷갈리면 수업 때 선생님께 물어보세요.</p>
         <button type="button" class="sh-btn" id="spNext">같은 질문 다시 말하기</button>
       </div>`;
     $("spNext").addEventListener("click", renderRec);
